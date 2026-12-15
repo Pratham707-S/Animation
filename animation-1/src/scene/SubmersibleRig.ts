@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { createDracoGLTFLoader } from './gltfLoader';
 
 interface BubbleParticle {
   alive: boolean;
@@ -389,7 +389,7 @@ export class SubmersibleRig {
   }
 
   public async load(onProgress: (ratio: number) => void): Promise<void> {
-    const loader = new GLTFLoader();
+    const loader = createDracoGLTFLoader();
 
     return new Promise((resolve, reject) => {
       loader.load(

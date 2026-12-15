@@ -82,10 +82,10 @@ export class DepthGauge {
   }
 
   private tick = (): void => {
-    // Smooth mechanical needle damping
+    // Smooth, snappy mechanical needle damping
     const delta = this.targetProgress - this.displayProgress;
-    this.displayProgress += delta * 0.085;
-    if (this.targetProgress >= 1 && Math.abs(1 - this.displayProgress) < 0.004) {
+    this.displayProgress += delta * 0.18;
+    if (this.targetProgress >= 1 && Math.abs(1 - this.displayProgress) < 0.006) {
       this.displayProgress = 1;
     }
 
@@ -108,8 +108,8 @@ export class DepthGauge {
         setTimeout(() => {
           this.root.hidden = true;
           this.onComplete?.();
-        }, 720);
-      }, 280);
+        }, 520);
+      }, 120);
       return;
     }
 

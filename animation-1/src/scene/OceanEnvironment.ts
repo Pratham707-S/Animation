@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { createDracoGLTFLoader } from './gltfLoader';
 
 export interface DiscoveryZone {
   id: string;
@@ -501,7 +501,7 @@ export class OceanEnvironment {
   }
 
   public async loadModels(onProgress?: (ratio: number) => void): Promise<void> {
-    const loader = new GLTFLoader();
+    const loader = createDracoGLTFLoader();
     const files = [
       '/models/fish_silver.glb',
       '/models/fish_gold.glb',
