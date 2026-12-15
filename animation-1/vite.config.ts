@@ -1,0 +1,11 @@
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+  build: {
+    target: 'esnext',
+    assetsInlineLimit: 0,
+  },
+  server: {
+    port: 5173,
+  },
+});
