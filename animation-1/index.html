@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PRATHAM — Abyssal Exploration Submersible</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <!-- Real-time 3D WebGL Canvas -->
+      <canvas id="ocean-canvas" aria-label="Interactive 3D PRATHAM underwater exploration scene"></canvas>
+
+      <!-- Radial abyssal vignette & subtle filmic framing -->
+      <div class="ocean-vignette" aria-hidden="true"></div>
+
+      <!-- Smooth deep-ocean transition veil when exiting dive back to Hero -->
+      <div id="exit-veil" class="exit-veil" aria-hidden="true"></div>
+
+      <!-- Loading Overlay: Engraved Depth Gauge -->
+      <section id="loading-screen" class="loading-screen" aria-label="Loading submersible">
+        <div class="gauge-wrap">
+          <svg id="depth-gauge-svg" class="depth-gauge-svg" viewBox="0 0 280 280" role="img" aria-labelledby="gauge-title">
+            <title id="gauge-title">Engraved depth gauge showing loading progress</title>
+            <defs>
+              <radialGradient id="dialFace" cx="50%" cy="45%" r="55%">
+                <stop offset="0%" stop-color="#11161d" />
+                <stop offset="75%" stop-color="#070a0f" />
+                <stop offset="100%" stop-color="#030507" />
+              </radialGradient>
+              <linearGradient id="brassBezel" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#b7966b" />
+                <stop offset="35%" stop-color="#6b563c" />
+                <stop offset="68%" stop-color="#cfb38b" />
+                <stop offset="100%" stop-color="#4d3d2a" />
+              </linearGradient>
+              <linearGradient id="steelRing" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#9aa7b8" />
+                <stop offset="50%" stop-color="#3c4450" />
+                <stop offset="100%" stop-color="#7c8999" />
+              </linearGradient>
+            </defs>
+
+            <!-- Outer engraved bezel rings -->
+            <circle cx="140" cy="140" r="134" fill="none" stroke="url(#brassBezel)" stroke-width="4" opacity="0.88" />
+            <circle cx="140" cy="140" r="127" fill="url(#dialFace)" stroke="url(#steelRing)" stroke-width="1.5" opacity="0.95" />
+            <circle cx="140" cy="140" r="118" fill="none" stroke="rgba(183, 150, 107, 0.22)" stroke-width="1" />
+            <circle cx="140" cy="140" r="88" fill="none" stroke="rgba(154, 167, 184, 0.14)" stroke-width="0.75" />
+
+            <!-- Progress arc -->
+            <circle
+              id="gauge-arc"
+              cx="140"
+              cy="140"
+              r="112"
+              fill="none"
+              stroke="#c99f68"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-dasharray="527.8"
+              stroke-dashoffset="527.8"
+              transform="rotate(135 140 140)"
+              opacity="0.78"
+            />
+
+            <!-- Tick marks populated dynamically via TS -->
+            <g id="gauge-ticks"></g>
+
+            <!-- Engraved dial inscriptions -->
+            <text x="140" y="78" text-anchor="middle" class="gauge-engraved-brand">PRATHAM</text>
+            <text x="140" y="92" text-anchor="middle" class="gauge-engraved-sub">DEPTH · METERS</text>
+            <text id="gauge-depth-readout" x="140" y="198" text-anchor="middle" class="gauge-depth-value">0000 M</text>
+            <text id="gauge-percent-readout" x="140" y="214" text-anchor="middle" class="gauge-percent-label">PRESSURIZING 0%</text>
+
+            <!-- Gauge Needle -->
+            <g id="gauge-needle" transform="rotate(-135 140 140)">
+              <polygon points="140,36 143.5,146 140,158 136.5,146" fill="#d9b17a" />
+              <polygon points="140,36 143.5,146 140,158" fill="#ebd2aa" opacity="0.7" />
+            </g>
+            <circle cx="140" cy="140" r="10" fill="url(#brassBezel)" stroke="#11151c" stroke-width="2" />
+            <circle cx="140" cy="140" r="4" fill="#0b0e13" />
+          </svg>
+        </div>
+      </section>
+
+      <!-- Pre-illumination prompt -->
+      <div id="illuminate-prompt" class="illuminate-prompt" hidden>
+        <button id="illuminate-btn" type="button" class="illuminate-btn">
+          <span class="illuminate-ring" aria-hidden="true"></span>
+          <span class="illuminate-label">Click to illuminate</span>
+        </button>
+      </div>
+
+      <!-- Slim Persistent Header -->
+      <header id="site-header" class="site-header" hidden>
+        <div class="header-inner">
+          <div class="header-brand">
+            <span class="brand-glyph" aria-hidden="true"></span>
+            <span class="brand-wordmark">PRATHAM</span>
+            <span class="brand-model">MK-I · 4000M</span>
+          </div>
+
+          <nav class="header-stages" aria-label="Submersible tour stages">
+            <ol class="stage-pills" id="stage-pills">
+              <li><button type="button" class="stage-dot" data-stage="0" aria-label="Hero Overview"></button></li>
+              <li><button type="button" class="stage-dot" data-stage="1" aria-label="Viewport Inspection"></button></li>
+              <li><button type="button" class="stage-dot" data-stage="2" aria-label="Hull &amp; Canopy Sweep"></button></li>
+              <li><button type="button" class="stage-dot" data-stage="3" aria-label="Helm &amp; Open Ocean"></button></li>
+            </ol>
+          </nav>
+
+          <div class="header-controls">
+            <button
+              id="exit-dive-btn"
+              type="button"
+              class="exit-dive-btn"
+              aria-label="Exit dive and return to overview"
+              hidden
+            >
+              <svg class="exit-icon" viewBox="0 0 20 20" aria-hidden="true">
+                <path
+                  d="M12.5 5.5 8 10l4.5 4.5M8 10h8.5M4.5 4.5v11"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <span>EXIT DIVE</span>
+            </button>
+
+            <button
+              id="sound-toggle"
+              type="button"
+              class="sound-toggle"
+              aria-pressed="true"
+              aria-label="Toggle audio"
+            >
+              <span class="sound-bars" aria-hidden="true">
+                <i></i><i></i><i></i><i></i>
+              </span>
+              <span id="sound-label">SOUND ON</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Hero Editorial Overlay -->
+      <main id="main-ui" class="main-ui">
+        <section id="hero-overlay" class="hero-overlay" hidden>
+          <div class="hero-copy">
+            <p class="hero-eyebrow">HADAL ENGINEERING · SERIES 01</p>
+            <h1 class="hero-title">PRATHAM</h1>
+            <p class="hero-description">
+              A sculpted carbon-titanium exploration craft built for nocturnal abyssal surveys.
+              Panoramic pressure glass, whisper-quiet rim-drive propulsion, and four-thousand-meter endurance.
+            </p>
+            <div class="hero-actions">
+              <button id="explore-cta" type="button" class="cta-btn">
+                <span>Explore the submersible</span>
+                <svg class="cta-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+              <span class="scroll-hint">or scroll to begin dive tour</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tour Stage Captions (Moves 1 & 2) -->
+        <aside id="tour-caption" class="tour-caption" aria-live="polite" hidden>
+          <p id="tour-eyebrow" class="tour-eyebrow"></p>
+          <h2 id="tour-title" class="tour-title"></h2>
+          <p id="tour-body" class="tour-body"></p>
+          <p class="tour-scroll-cue">Scroll to continue · Drag to orbit</p>
+        </aside>
+
+        <!-- Playable Exploration HUD (Move 3+) -->
+        <section id="explore-hud" class="explore-hud" aria-label="Pilot telemetry and controls" hidden>
+          <div class="telemetry-panel">
+            <div class="telemetry-metric">
+              <span class="telemetry-label">VELOCITY</span>
+              <span id="speed-readout" class="telemetry-value">0.0 <small>KTS</small></span>
+            </div>
+            <div class="telemetry-divider" aria-hidden="true"></div>
+            <div class="telemetry-metric">
+              <span class="telemetry-label">DEPTH</span>
+              <span id="depth-readout" class="telemetry-value">3,420 <small>M</small></span>
+            </div>
+            <div class="telemetry-divider" aria-hidden="true"></div>
+            <div class="telemetry-metric">
+              <span class="telemetry-label">VIEW</span>
+              <span id="view-readout" class="telemetry-value">EXTERIOR</span>
+            </div>
+          </div>
+
+          <div class="key-guides" role="note" aria-label="Flight controls">
+            <span class="key-guide"><kbd>W</kbd>/<kbd>S</kbd> — move</span>
+            <span class="key-sep" aria-hidden="true">·</span>
+            <span class="key-guide"><kbd>A</kbd>/<kbd>D</kbd> — steer</span>
+            <span class="key-sep" aria-hidden="true">·</span>
+            <span class="key-guide"><kbd>DRAG</kbd> — 360° orbit</span>
+            <span class="key-sep" aria-hidden="true">·</span>
+            <button id="cockpit-switch-btn" type="button" class="key-guide key-guide-btn">
+              <kbd>E</kbd> — switch view
+            </button>
+            <span class="key-sep" aria-hidden="true">·</span>
+            <button id="hud-exit-btn" type="button" class="key-guide key-guide-btn key-guide-exit">
+              <kbd>ESC</kbd> — exit
+            </button>
+          </div>
+        </section>
+
+        <!-- Location-Based Discovery Descriptions (One at a time) -->
+        <aside id="discovery-card" class="discovery-card" aria-live="polite" hidden>
+          <p id="discovery-tag" class="discovery-tag"></p>
+          <h2 id="discovery-title" class="discovery-title"></h2>
+          <p id="discovery-body" class="discovery-body"></p>
+        </aside>
+
+        <!-- Subtle 3D Cockpit Switch Hover Prompt -->
+        <div id="switch-tooltip" class="switch-tooltip" role="status" aria-live="polite" hidden>
+          HEADLAMPS · CLICK TO TOGGLE
+        </div>
+
+        <!-- Bottom Logo Strip (Left to Right slow marquee) -->
+        <footer id="logo-strip" class="logo-strip" hidden>
+          <div class="marquee-viewport" aria-label="Expedition and marine engineering partners">
+            <div class="marquee-track">
+              <ul class="marquee-group">
+                <li>PELAGIC INST.</li>
+                <li class="sep" aria-hidden="true">◆</li>
+                <li>MARIANA SURVEY</li>
+                <li class="sep" aria-hidden="true">◆</li>
+                <li>THALASSA LABS</li>
+                <li class="sep" aria-hidden="true">◆</li>
+                <li>NORDIC TITANIUM</li>
+                <li class="sep" aria-hidden="true">◆</li>
+                <li>ABYSSAL ACOUSTICS</li>
+                <li class="sep" aria-hidden="true">◆</li>
+                <li>OCEANOS PRESS</li>
+                <li class="sep" aria-hidden="true">◆</li>
+              </ul>
+              <ul class="marquee-group" aria-hidden="true">
+                <li>PELAGIC INST.</li>
+                <li class="sep">◆</li>
+                <li>MARIANA SURVEY</li>
+                <li class="sep">◆</li>
+                <li>THALASSA LABS</li>
+                <li class="sep">◆</li>
+                <li>NORDIC TITANIUM</li>
+                <li class="sep">◆</li>
+                <li>ABYSSAL ACOUSTICS</li>
+                <li class="sep">◆</li>
+                <li>OCEANOS PRESS</li>
+                <li class="sep">◆</li>
+              </ul>
+            </div>
+          </div>
+        </footer>
+      </main>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
